@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>شغل حسابات 🎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Firebase SDK (compat build عشان يشتغل جوه سكريبت عادي من غير type="module") -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --bg: #0D0812;
+    --surface: #1B1226;
+    --surface-hi: #251A34;
+    --line: #362849;
+    --text: #F3EEFA;
+    --text-muted: #9884B5;
+    --purple: #9B5DE5;
+    --purple-bright: #C9A6FF;
+    --purple-dim: #4A3266;
+    --done: #6FCF97;
+    --gold: #E8C468;
+    --danger: #E5615D;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0; overflow-x:hidden;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    min-height: 100vh;
+    padding: 32px 18px 60px;
+    position: relative;
+    line-height: 1.65;
+  }
+
+  .bg-orb{ position: fixed; border-radius: 50%; filter: blur(70px); opacity: 0.4; z-index: 0; pointer-events: none; }
+  .bg-orb.o1{ width: 380px; height: 380px; background: radial-gradient(circle, #9B5DE5, transparent 70%); top: -100px; right: -80px; animation: floatA 16s ease-in-out infinite; }
+  .bg-orb.o2{ width: 320px; height: 320px; background: radial-gradient(circle, #6D28D9, transparent 70%); bottom: -80px; left: -60px; animation: floatB 20s ease-in-out infinite; }
+  .bg-orb.o3{ width: 260px; height: 260px; background: radial-gradient(circle, #C9A6FF, transparent 70%); top: 40%; left: 50%; animation: floatC 24s ease-in-out infinite; }
+  .bg-orb.o4{ width: 220px; height: 220px; background: radial-gradient(circle, #7C3AED, transparent 70%); top: 65%; right: 10%; animation: floatD 18s ease-in-out infinite; }
+  @keyframes floatA{ 0%,100%{ transform: translate(0,0) scale(1); } 50%{ transform: translate(-60px, 60px) scale(1.15); } }
+  @keyframes floatB{ 0%,100%{ transform: translate(0,0) scale(1); } 50%{ transform: translate(50px, -40px) scale(1.1); } }
+  @keyframes floatC{ 0%,100%{ transform: translate(-50%,-50%) scale(1); } 50%{ transform: translate(-40%,-60%) scale(1.25); } }
+  @keyframes floatD{ 0%,100%{ transform: translate(0,0) scale(1); } 50%{ transform: translate(-40px, -50px) scale(1.2); } }
+
+  .wrap{ max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
+
+  @keyframes fadeSlideDown{ from{opacity:0; transform: translateY(-12px);} to{opacity:1; transform: translateY(0);} }
+  @keyframes fadeSlideUp{ from{opacity:0; transform: translateY(16px);} to{opacity:1; transform: translateY(0);} }
+  @keyframes popCheck{ 0%{transform:scale(0.6); opacity:0;} 60%{transform:scale(1.2);} 100%{transform:scale(1); opacity:1;} }
+  @keyframes shimmer{ 0%{ background-position: -200% 0; } 100%{ background-position: 200% 0; } }
+  @keyframes doneFlash{ 0%{ box-shadow: 0 0 0 0 rgba(111,207,151,0.6); transform: scale(1.02); } 50%{ transform: scale(1); } 100%{ box-shadow: 0 0 0 18px rgba(111,207,151,0); } }
+  @keyframes copiedFade{ 0%{opacity:0; transform: translateY(4px) scale(0.9);} 15%{opacity:1; transform: translateY(0) scale(1);} 80%{opacity:1;} 100%{opacity:0;} }
+  @keyframes cardPress { 0% { transform: scale(1); } 50% { transform: scale(0.98); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+  .card-press { animation: cardPress 0.2s ease-in-out; }
+  .card-shake { animation: shake 0.3s ease-in-out; }
+
+  @keyframes cooldownReturnFlash{
+    0%{ box-shadow: 0 0 0 0 rgba(232,196,104,0.65); transform: scale(1.025); }
+    50%{ transform: scale(1); }
+    100%{ box-shadow: 0 0 0 18px rgba(232,196,104,0); }
+  }
+  .card-cooldown-return{ animation: cooldownReturnFlash .7s ease both; }
+
+  @keyframes highlightPop{
+    0%{ box-shadow: 0 0 0 0 rgba(232,196,104,0.75); transform: scale(1); }
+    40%{ box-shadow: 0 0 0 10px rgba(232,196,104,0.15); transform: scale(1.02); }
+    100%{ box-shadow: 0 0 0 0 rgba(232,196,104,0); transform: scale(1); }
+  }
+  .card-highlight-pop{ animation: highlightPop .55s ease both; }
+
+  @keyframes highlightGlow{
+    0%,100%{ box-shadow: 0 0 0 2px rgba(232,196,104,0.28), 0 8px 22px rgba(232,196,104,0.15); }
+    50%{ box-shadow: 0 0 0 2px rgba(232,196,104,0.5), 0 8px 26px rgba(232,196,104,0.3); }
+  }
+
+  header{ margin-bottom: 26px; animation: fadeSlideDown .5s ease both; }
+  .eyebrow{
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--purple-bright), var(--purple), var(--purple-bright));
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    animation: shimmer 4s linear infinite; display:inline-block;
+  }
+  h1{ font-size: 28px; font-weight: 800; margin: 0 0 6px; }
+  .sub{ color: var(--text-muted); font-size: 14px; margin: 0; line-height: 1.8; }
+
+  .stats{ display:flex; gap:10px; margin: 22px 0 24px; font-family:'IBM Plex Mono', monospace; animation: fadeSlideUp .5s ease .05s both; flex-wrap: wrap; }
+  .stat{ flex:1; min-width: 130px; background: var(--surface); border:1px solid var(--line); border-radius: 14px; padding: 14px 14px; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  .stat:hover{ transform: translateY(-3px); border-color: var(--purple); box-shadow: 0 6px 16px rgba(155,93,229,0.15); }
+  .stat .num{ font-size:24px; font-weight:600; display: flex; align-items: center; gap: 6px; }
+  .stat .lbl{ font-size:11px; color: var(--text-muted); margin-top:2px; }
+  .stat.pending .num{ color: var(--purple-bright); }
+  .stat.done .num{ color: var(--done); }
+  .stat.money{ border-color: rgba(232,196,104,0.35); }
+  .stat.money .num{ color: var(--gold); }
+  .stat.money.expected{ border-color: var(--purple-dim); }
+  .stat.money.expected .num{ color: var(--purple-bright); }
+
+  .action-row{ display:flex; gap:10px; margin-bottom: 26px; animation: fadeSlideUp .5s ease .1s both; }
+  .add-trigger{
+    flex: 2; width: 100%; background: linear-gradient(135deg, var(--purple), #7C3AED); color: #fff; border: none;
+    border-radius: 14px; padding: 15px; font-weight: 700; font-family:'Cairo', sans-serif; cursor: pointer;
+    font-size: 15px; margin-bottom: 0; transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+    box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+  }
+  .add-trigger:hover{ transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 6px 20px rgba(124,58,237,0.4); }
+  .add-trigger:active{ transform: translateY(1px); }
+
+  .delete-all-trigger{
+    flex: 1; background: var(--surface-hi); color: var(--danger); border: 1px solid rgba(229,97,93,0.4);
+    border-radius: 14px; padding: 15px 10px; font-weight: 700; font-family:'Cairo', sans-serif; cursor: pointer;
+    font-size: 13px; transition: transform .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .delete-all-trigger:hover{ transform: translateY(-2px); background: rgba(229,97,93,0.12); border-color: var(--danger); }
+  .delete-all-trigger:active{ transform: translateY(1px); }
+
+  .modal-overlay{
+    position: fixed; inset: 0; background: rgba(5,2,10,0.7); backdrop-filter: blur(5px);
+    display:flex; align-items:center; justify-content:center; z-index: 10; padding: 20px;
+    animation: fadeSlideDown .25s ease both; overflow-y:auto;
+  }
+  .modal{ background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; width: 100%; max-width: 420px; animation: fadeSlideUp .3s ease both; margin: auto; }
+  .modal h2{ margin: 0 0 16px; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .field{ margin-bottom: 14px; }
+  .field label{ display:block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-family:'IBM Plex Mono', monospace; }
+  .field .opt-tag{ color: var(--purple-bright); font-size: 10px; }
+  .field input, .field textarea{
+    width: 100%; background: var(--surface-hi); border: 1px solid var(--line); color: var(--text); border-radius: 10px;
+    padding: 10px 12px; font-family:'IBM Plex Mono', monospace; font-size: 14px; transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .field textarea{ resize: vertical; min-height: 55px; font-family: 'Cairo', sans-serif; }
+  .field input:focus, .field textarea:focus{ outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(155,93,229,0.2); }
+  .modal-actions{ display:flex; gap:10px; margin-top: 6px; }
+  .modal-actions button{ flex:1; border: none; border-radius: 10px; padding: 11px; font-weight:700; font-family:'Cairo', sans-serif; cursor:pointer; font-size:14px; transition: transform .15s ease, filter .15s ease; }
+  .btn-primary{ background: linear-gradient(135deg, var(--purple), #7C3AED); color:#fff; }
+  .btn-primary:hover{ transform: translateY(-1px); filter: brightness(1.1); }
+  .btn-secondary{ background: var(--surface-hi); color: var(--text-muted); }
+  .btn-secondary:hover{ color: var(--text); }
+
+  .list{ display:flex; flex-direction:column; gap:12px; }
+  .card{
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+    animation: fadeSlideUp .4s ease both; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    position: relative;
+  }
+  .card:hover{ transform: translateY(-2px); border-color: var(--purple-dim); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .card{ transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .35s ease, opacity .35s ease, order .35s ease; }
+  .card.is-done{ border-color: rgba(111,207,151,0.4); background: #120B18; opacity: 0.78; animation: doneFlash .6s ease both; }
+  .card.is-done:hover{ opacity: 0.95; }
+
+  .card.is-cooldown{ border-color: rgba(232,196,104,0.28); background: #170F1F; opacity: 0.68; }
+  .card.is-cooldown:hover{ opacity: 0.92; }
+  .card.is-cooldown .uname{ color: var(--text-muted); }
+  .card.is-cooldown .order-badge{ color: var(--gold); border-color: rgba(232,196,104,0.3); }
+
+  .card.is-highlighted{ border-color: var(--gold); animation: highlightGlow 2.6s ease-in-out infinite; }
+  .card.is-highlighted .order-badge{ color: var(--gold); border-color: rgba(232,196,104,0.5); }
+
+  .card-top{ display:flex; align-items:center; gap:10px; }
+  .order-badge{
+    flex-shrink:0; width: 26px; height: 26px; border-radius: 8px; background: var(--surface-hi);
+    border: 1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-size: 12px; color: var(--purple-bright); font-weight:600;
+  }
+  .card.is-done .order-badge{ color: var(--done); border-color: rgba(111,207,151,0.4); }
+  .uname{ font-weight:700; font-size:15px; word-break: break-all; flex:1; min-width:0; cursor: pointer; }
+  .card.is-done .uname{ color: var(--text-muted); }
+  .badge-done{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color: var(--done);
+    background: rgba(111,207,151,0.12); border:1px solid rgba(111,207,151,0.4);
+    padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+  }
+  .card-actions{ display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+  .icon-btn{
+    width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--surface-hi); color: var(--text-muted);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition: all .15s ease;
+  }
+  .icon-btn svg{ width: 15px; height: 15px; }
+  .icon-btn.edit-btn:hover{ border-color: var(--purple); color: var(--purple-bright); background: rgba(155,93,229,0.1); transform: scale(1.05); }
+  .icon-btn.delete-btn:hover{ border-color: var(--danger); color: var(--danger); background: rgba(229,97,93,0.1); transform: scale(1.05); }
+  .icon-btn.highlight-btn:hover{ border-color: var(--gold); color: var(--gold); background: rgba(232,196,104,0.1); transform: scale(1.05); }
+  .icon-btn.highlight-btn.active{ border-color: var(--gold); color: var(--gold); background: rgba(232,196,104,0.15); }
+
+  .pass-row{ display:flex; flex-direction:column; gap:6px; margin-top:8px; margin-right: 36px; }
+  .cred-row{ display:flex; align-items:center; gap:8px; flex-wrap: wrap; }
+  .cred-label{
+    font-family:'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-muted);
+    min-width: 62px; text-transform: uppercase; letter-spacing: 1.5px; direction: ltr; text-align: left;
+  }
+  .copyable{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color: var(--text-muted); letter-spacing: 0.5px;
+    cursor:pointer; background: var(--surface-hi); border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 10px; transition: border-color .15s ease, color .15s ease, transform .15s ease; position: relative;
+    direction: ltr; text-align: left; unicode-bidi: embed;
+  }
+  .copyable:hover{ border-color: var(--purple); color: var(--text); transform: scale(1.01); }
+  .copyable:active{ transform: scale(0.98); }
+  .copied-tip{
+    position: absolute; top: -22px; right: 0; font-size: 10px; color: var(--done);
+    font-family: 'Cairo', sans-serif; pointer-events:none; animation: copiedFade 1s ease forwards;
+  }
+
+  .level-row{ display:flex; align-items:center; gap:10px; margin-top:12px; margin-right: 36px; }
+  .level-bar-bg{ flex:1; height: 8px; background: var(--surface-hi); border-radius: 6px; overflow:hidden; border: 1px solid var(--line); }
+  .level-bar-fg{ height:100%; border-radius: 6px; background: linear-gradient(90deg, var(--purple), var(--purple-bright)); transition: width .35s ease; }
+  .card.is-done .level-bar-fg{ background: linear-gradient(90deg, var(--done), #4FAE73); }
+  .level-controls{ display:flex; align-items:center; gap:6px; font-family:'IBM Plex Mono', monospace; font-size:13px; }
+  .level-num{ min-width: 40px; text-align:center; color: var(--purple-bright); font-weight:600; }
+  .card.is-done .level-num{ color: var(--done); }
+  .minus-btn{
+    width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-hi);
+    color: var(--text-muted); cursor:pointer; font-size: 13px; display:flex; align-items:center; justify-content:center;
+    transition: all .15s ease;
+  }
+  .minus-btn:hover:not(:disabled){ border-color: var(--danger); color: var(--danger); transform: scale(1.05); }
+  .minus-btn:disabled{ opacity:0.3; cursor:not-allowed; }
+  .check-btn{
+    width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--purple-dim); background: var(--surface-hi);
+    color: var(--purple-bright); cursor:pointer; font-size: 16px; font-weight:700; display:flex; align-items:center; justify-content:center;
+    transition: all .15s ease;
+  }
+  .check-btn:hover:not(:disabled){ background: var(--purple); color: #fff; transform: scale(1.1); }
+  .check-btn:disabled{ background: var(--surface-hi); border-color: var(--line); color: var(--text-muted); cursor:not-allowed; }
+  .check-btn.is-done-btn:disabled{ background: var(--done); border-color: var(--done); color:#0D0812; }
+  .check-btn .pop{ animation: popCheck .3s ease; }
+  .cooldown-line{
+    margin-top: 6px; margin-right: 36px; font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--gold);
+  }
+  .cooldown-line .endtime{ color: var(--purple-bright); }
+
+  .copy-icon{ font-size: 12px; opacity: 0.7; margin-inline-start: 2px; }
+
+  .acc-info{
+    margin-top: 10px; margin-right: 36px; font-size: 13px; color: var(--purple-bright);
+    background: rgba(155,93,229,0.08); border-radius: 10px; padding: 9px 13px; border: 1px solid var(--purple-dim);
+    line-height: 1.7; unicode-bidi: plaintext; transition: border-color 0.2s;
+  }
+  .info-toggle-btn{
+    margin-top: 10px; margin-right: 36px;
+    background: none; border: 1px solid var(--purple-dim); color: var(--purple-bright);
+    border-radius: 8px; padding: 5px 12px; font-size: 12px; cursor: pointer;
+    font-family: 'Cairo', sans-serif; transition: all .15s ease;
+  }
+  .info-toggle-btn:hover{ border-color: var(--purple); background: rgba(155,93,229,0.08); transform: translateY(-1px); }
+  .acc-info.copyable{ cursor: pointer; direction: rtl; text-align: right; }
+  .acc-info.copyable:hover{ border-color: var(--purple); }
+  .notes{
+    margin-top: 8px; margin-right: 36px; font-size: 13px; color: var(--text-muted);
+    background: var(--surface-hi); border-radius: 10px; padding: 9px 13px; border: 1px solid var(--line);
+    line-height: 1.7; unicode-bidi: plaintext;
+  }
+
+  .empty{ text-align:center; color: var(--text-muted); padding: 46px 10px; font-size: 14px; border: 1px dashed var(--line); border-radius: 16px; animation: fadeSlideUp .4s ease both; }
+  .loading{ text-align:center; color: var(--text-muted); padding: 20px; font-size:13px; }
+
+  /* ---- Auth Gate ---- */
+  .auth-users{ display:flex; gap:12px; margin-bottom: 16px; }
+  .auth-user-btn{
+    position: relative;
+    flex:1; background: var(--surface-hi); border: 1px solid var(--line); color: var(--text);
+    border-radius: 14px; padding: 18px 10px; font-family:'Cairo', sans-serif; font-weight:700; font-size: 15px;
+    cursor:pointer; transition: all .15s ease; display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .auth-user-del{
+    position: absolute; top: -7px; left: -7px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; border: 2px solid var(--bg);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index: 2;
+    transition: transform .15s ease, background .15s ease; line-height: 1;
+  }
+  .auth-user-del:hover{ transform: scale(1.2); background: #c94743; }
+  .auth-user-btn .emoji{ font-size: 26px; }
+  .auth-user-btn:hover{ border-color: var(--purple); background: rgba(155,93,229,0.1); transform: translateY(-2px); }
+  .auth-user-btn.active{ border-color: var(--purple); background: rgba(155,93,229,0.15); box-shadow: 0 0 0 3px rgba(155,93,229,0.2); }
+  .auth-error{ color: var(--danger); font-size: 13px; margin-bottom: 10px; min-height: 16px; font-family:'IBM Plex Mono', monospace; }
+  .auth-note{ color: var(--text-muted); font-size: 12px; margin-bottom: 14px; line-height: 1.8; }
+  .auth-logout{
+    position: fixed; top: 14px; left: 14px; z-index: 5; background: var(--surface); border: 1px solid var(--line);
+    color: var(--text-muted); border-radius: 10px; padding: 7px 12px; font-size: 12px; cursor:pointer;
+    font-family:'Cairo', sans-serif; transition: all .15s ease;
+  }
+  .auth-logout:hover{ border-color: var(--danger); color: var(--danger); }
+  .auth-user-btn.add-user-btn{ border-style: dashed; color: var(--text-muted); }
+  .auth-user-btn.add-user-btn:hover{ border-color: var(--purple-bright); color: var(--purple-bright); background: rgba(155,93,229,0.08); }
+</style>
+</head>
+<body>
+  <div class="bg-orb o1"></div>
+  <div class="bg-orb o2"></div>
+  <div class="bg-orb o3"></div>
+  <div class="bg-orb o4"></div>
+
+  <button class="auth-logout" id="logoutBtn" style="display:none">🔒 تسجيل خروج</button>
+
+  <div id="authOverlay" class="modal-overlay" style="display:flex; z-index:50;">
+    <div class="modal" id="authModal">
+      <h2 id="authTitle">🔐 اختر حسابك للدخول</h2>
+      <div class="auth-users" id="authUsers"></div>
+      <div id="addUserSection" style="display:none">
+        <p class="auth-note">📝 اكتب اسم اليوزر الجديد (حروف إنجليزية وأرقام بس، من غير مسافات)</p>
+        <div class="field">
+          <input id="newUserNameInput" type="text" placeholder="مثال: mostafa" />
+        </div>
+        <div class="auth-error" id="addUserError"></div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="cancelAddUser()">⬅️ رجوع</button>
+          <button class="btn-primary" onclick="confirmAddUser()">➕ إضافة اليوزر</button>
+        </div>
+      </div>
+      <div id="authPassSection" style="display:none">
+        <p class="auth-note" id="authNote"></p>
+        <div class="field">
+          <label id="authPassLabel">🔑 كلمة المرور</label>
+          <input id="authPassInput" type="password" placeholder="اكتب الباسورد هنا" />
+        </div>
+        <div class="field" id="authConfirmField" style="display:none">
+          <label>🔑 تأكيد كلمة المرور</label>
+          <input id="authConfirmInput" type="password" placeholder="اكتب نفس الباسورد تاني" />
+        </div>
+        <div class="auth-error" id="authError"></div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="authBackBtn" onclick="deselectAuthUser()">⬅️ رجوع</button>
+          <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">🚀 دخول</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="wrap" id="mainWrap" style="display:none">
+  <header>
+    <div class="eyebrow">⚡ تتبع العمل والكفاءة</div>
+    <h1>شغل حسابات 🎮</h1>
+    <p class="sub">اضغط على أيقونة 📋 لنسخ البيانات بسرعة. استخدم علامة الصح (✓) لتحديث ليفل الحساب، وسيتم قفل العداد لمدة ٢٤ ساعة تلقائياً. دوس على نفس الزرار تاني وهو شغال عشان تشيل العداد. عند اكتمال الحساب إلى ليفل ٢٠، تحصل على ١٥٠ج فوراً وينزل الحساب لتحت! 💰</p>
+  </header>
+
+  <div class="stats" id="stats" style="display:none">
+    <div class="stat pending"><div class="num" id="statPending">⏳ 0</div><div class="lbl">حسابات قيد العمل</div></div>
+    <div class="stat done"><div class="num" id="statDone">✅ 0</div><div class="lbl">حسابات جاهزة</div></div>
+    <div class="stat money expected"><div class="num" id="statExpectedMoney">💸 0ج</div><div class="lbl">أرباح متوقعة قيد التجميع</div></div>
+    <div class="stat money"><div class="num" id="statMoney">💰 0ج</div><div class="lbl">كاش حقيقي متوفر</div></div>
+  </div>
+
+  <div class="action-row">
+    <button class="add-trigger" id="openModalBtn">✨ إضافة حساب جديد</button>
+    <button class="delete-all-trigger" id="deleteAllBtn">🗑️ مسح الكل</button>
+  </div>
+
+  <div id="loading" class="loading">⏳ جاري تحميل بيانات الحسابات...</div>
+  <div class="list" id="list" style="display:none"></div>
+  <div class="empty" id="emptyMsg" style="display:none">📭 قائمة الحسابات فارغة حالياً. اضغط على زر "إضافة حساب" بالنفيس لبدء العمل.</div>
+</div>
+
+<div id="modalOverlay" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <h2 id="modalTitle">📝 إضافة حساب جديد</h2>
+    <div class="field">
+      <label>📊 المستوى الحالي (Current Level)</label>
+      <input id="modalLevel" type="number" min="0" max="20" placeholder="0" />
+    </div>
+    <div class="field">
+      <label>ℹ️ معلومات الحساب الإضافية <span class="opt-tag">(اختياري)</span></label>
+      <textarea id="modalInfo" placeholder="اكتب السكنات المهمة أو تفاصيل محددة..."></textarea>
+    </div>
+    <div class="field">
+      <label>📌 ملاحظات سريعة</label>
+      <textarea id="modalNotes" placeholder="أي ملاحظة تود تذكرها لاحقاً..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="cancelModalBtn">❌ إلغاء</button>
+      <button class="btn-primary" id="saveModalBtn">💾 حفظ البيانات</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ Firebase Init ============
+const firebaseConfig = {
+  apiKey: "AIzaSyBjsZzngx0lS3TvvgFiqOTqJe8ygkl0yzA",
+  authDomain: "marwan-c94fa.firebaseapp.com",
+  projectId: "marwan-c94fa",
+  storageBucket: "marwan-c94fa.firebasestorage.app",
+  messagingSenderId: "575871981406",
+  appId: "1:575871981406:web:5d5b18510eea32ea9321cf",
+  measurementId: "G-QCECW57WK3"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const FS_COLLECTION = 'work_accounts'; // اسم الـ collection في Firestore
+
+const STORAGE_KEY_BASE = 'work_accounts:list_v3';
+function getStorageKey(){ return STORAGE_KEY_BASE + ':' + currentUser; }
+const MAX_LEVEL = 20;
+const REWARD_PER_DONE = 150;
+const LEVEL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+let store = { nextOrder: 1, accounts: [] };
+let infoVisible = new Set();
+let editingId = null;
+let cooldownFlags = {}; // id -> was on cooldown last tick (لمعرفة لحظة رجوع الحساب لفوق)
+let justReturned = new Set(); // حسابات لسه راجعة من العداد - لعمل الأنيميشن المختلف
+let justHighlighted = new Set(); // حسابات اتعمل عليها تمييز دلوقتي - لعمل أنيميشن البوب
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'click') {
+      osc.frequency.setValueAtTime(400, now);
+      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.linearRampToValueAtTime(0, now + 0.08);
+      osc.start(now); osc.stop(now + 0.08);
+    } else if (type === 'success') {
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.setValueAtTime(900, now + 0.08);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.linearRampToValueAtTime(0, now + 0.2);
+      osc.start(now); osc.stop(now + 0.2);
+    } else if (type === 'cash') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1500, now);
+      osc.frequency.setValueAtTime(2000, now + 0.05);
+      osc.frequency.setValueAtTime(2500, now + 0.1);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.linearRampToValueAtTime(0, now + 0.3);
+      osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'delete') {
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.15);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.linearRampToValueAtTime(0, now + 0.15);
+      osc.start(now); osc.stop(now + 0.15);
+    }
+  } catch (e) { console.log('Audio error context ignored'); }
+}
+
+function withTimeout(promise, ms){
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
+
+// ============ Auth Gate ============
+const AUTH_KEY = 'work_accounts:auth_v1';
+const AUTH_USERS_KEY = 'work_accounts:auth_users_v1';
+const DEFAULT_AUTH_USERS = { volt: '⚡', baligh: '🎮' };
+const USER_EMOJIS = ['👤','🚀','🔥','⭐','🎯','🛡️','🐺','🦅','💎','🎲'];
+let AUTH_USERS = {};      // { volt: '⚡', baligh: '🎮', ... }
+let authData = {};       // { volt: { hash: '...' }, baligh: { hash: '...' } }
+let selectedAuthUser = null;
+let currentUser = null;
+let unsubscribeSnapshot = null;
+
+async function sha256Hex(text){
+  const enc = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function loadAuthData(){
+  try{
+    const doc = await db.collection(FS_COLLECTION).doc(AUTH_KEY).get();
+    authData = (doc.exists && doc.data().value) ? JSON.parse(doc.data().value) : {};
+  }catch(e){
+    console.error('فشل تحميل بيانات الدخول من Firebase', e);
+    // fallback محلي لو النت وقع
+    try{
+      const local = localStorage.getItem(AUTH_KEY);
+      authData = local ? JSON.parse(local) : {};
+    }catch(e2){ authData = {}; }
+  }
+}
+
+async function saveAuthData(){
+  localStorage.setItem(AUTH_KEY, JSON.stringify(authData)); // نسخة احتياطية محلية فورية
+  try{
+    await db.collection(FS_COLLECTION).doc(AUTH_KEY).set({ value: JSON.stringify(authData) });
+  }catch(e){
+    console.error('فشل حفظ بيانات الدخول في Firebase', e);
+  }
+}
+
+async function loadAuthUsersList(){
+  try{
+    const doc = await db.collection(FS_COLLECTION).doc(AUTH_USERS_KEY).get();
+    const saved = (doc.exists && doc.data().value) ? JSON.parse(doc.data().value) : {};
+    AUTH_USERS = Object.assign({}, DEFAULT_AUTH_USERS, saved);
+  }catch(e){
+    console.error('فشل تحميل قائمة اليوزرات من Firebase', e);
+    try{
+      const local = localStorage.getItem(AUTH_USERS_KEY);
+      const saved = local ? JSON.parse(local) : {};
+      AUTH_USERS = Object.assign({}, DEFAULT_AUTH_USERS, saved);
+    }catch(e2){ AUTH_USERS = Object.assign({}, DEFAULT_AUTH_USERS); }
+  }
+}
+
+async function saveAuthUsersList(){
+  localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(AUTH_USERS));
+  try{
+    await db.collection(FS_COLLECTION).doc(AUTH_USERS_KEY).set({ value: JSON.stringify(AUTH_USERS) });
+  }catch(e){
+    console.error('فشل حفظ قائمة اليوزرات في Firebase', e);
+  }
+}
+
+function renderAuthUsersUI(){
+  const container = document.getElementById('authUsers');
+  const usernames = Object.keys(AUTH_USERS);
+  container.innerHTML = usernames.map(u => `
+    <button class="auth-user-btn" data-user="${u}" onclick="selectAuthUser('${u}')">
+      <span class="auth-user-del" title="حذف اليوزر ده" onclick="deleteAuthUser('${u}', event)">✕</span>
+      <span class="emoji">${AUTH_USERS[u]}</span> ${escapeHtml(u)}
+    </button>
+  `).join('') + `
+    <button class="auth-user-btn add-user-btn" onclick="openAddUser()"><span class="emoji">➕</span> يوزر جديد</button>
+  `;
+}
+
+async function deleteAuthUser(user, event){
+  if(event){ event.stopPropagation(); event.preventDefault(); }
+  playSound('click');
+
+  const hasPassword = !!(authData[user] && authData[user].hash);
+
+  if(hasPassword){
+    const pass = window.prompt(`لحذف اليوزر "${user}" اكتب كلمة المرور الخاصة بيه للتأكيد:`);
+    if(pass === null) return; // المستخدم عمل إلغاء
+    const hash = await sha256Hex(pass);
+    if(hash !== authData[user].hash){
+      playSound('delete');
+      alert('❌ كلمة المرور غلط. لم يتم حذف اليوزر.');
+      return;
+    }
+  }else{
+    if(!confirm(`اليوزر "${user}" لسه معملوش باسورد. متأكد إنك عايز تحذفه؟`)) return;
+  }
+
+  if(!confirm(`⚠️ تأكيد نهائي: هيتم حذف اليوزر "${user}" وكل حساباته نهائياً. متأكد؟`)) return;
+
+  playSound('delete');
+  delete AUTH_USERS[user];
+  delete authData[user];
+  await saveAuthUsersList();
+  await saveAuthData();
+
+  // امسح بيانات حسابات اليوزر ده كمان
+  try{
+    const key = STORAGE_KEY_BASE + ':' + user;
+    localStorage.removeItem(key);
+    await db.collection(FS_COLLECTION).doc(key).delete();
+  }catch(e){
+    console.error('فشل حذف بيانات اليوزر من Firebase', e);
+  }
+
+  if(selectedAuthUser === user) deselectAuthUser();
+  renderAuthUsersUI();
+}
+
+function openAddUser(){
+  playSound('click');
+  document.getElementById('authUsers').style.display = 'none';
+  document.getElementById('addUserSection').style.display = 'block';
+  document.getElementById('newUserNameInput').value = '';
+  document.getElementById('addUserError').textContent = '';
+  document.getElementById('newUserNameInput').focus();
+}
+
+function cancelAddUser(){
+  playSound('delete');
+  document.getElementById('addUserSection').style.display = 'none';
+  document.getElementById('authUsers').style.display = 'flex';
+}
+
+async function confirmAddUser(){
+  const errEl = document.getElementById('addUserError');
+  errEl.textContent = '';
+  let name = document.getElementById('newUserNameInput').value.trim().toLowerCase();
+  if(!name){ errEl.textContent = '⚠️ لازم تكتب اسم يوزر.'; return; }
+  if(!/^[a-z0-9_]+$/.test(name)){ errEl.textContent = '⚠️ اسم اليوزر لازم يكون حروف إنجليزية وأرقام بس، من غير مسافات.'; return; }
+  if(AUTH_USERS[name]){ errEl.textContent = '⚠️ اليوزر ده موجود بالفعل.'; return; }
+
+  const emoji = USER_EMOJIS[Object.keys(AUTH_USERS).length % USER_EMOJIS.length];
+  AUTH_USERS[name] = emoji;
+  await saveAuthUsersList();
+  renderAuthUsersUI();
+
+  document.getElementById('addUserSection').style.display = 'none';
+  document.getElementById('authUsers').style.display = 'flex';
+
+  playSound('success');
+  selectAuthUser(name);
+}
+
+function selectAuthUser(user){
+  playSound('click');
+  selectedAuthUser = user;
+  document.querySelectorAll('.auth-user-btn').forEach(b => b.classList.toggle('active', b.dataset.user === user));
+  document.getElementById('authPassSection').style.display = 'block';
+  document.getElementById('authError').textContent = '';
+  document.getElementById('authPassInput').value = '';
+  document.getElementById('authConfirmInput').value = '';
+
+  const hasPassword = !!(authData[user] && authData[user].hash);
+  if(hasPassword){
+    document.getElementById('authTitle').textContent = `🔐 دخول حساب ${AUTH_USERS[user]} ${user}`;
+    document.getElementById('authNote').textContent = 'اكتب الباسورد اللي حددته قبل كده.';
+    document.getElementById('authConfirmField').style.display = 'none';
+    document.getElementById('authSubmitBtn').textContent = '🚀 دخول';
+  }else{
+    document.getElementById('authTitle').textContent = `📝 أول مرة تدخل حساب ${AUTH_USERS[user]} ${user}`;
+    document.getElementById('authNote').textContent = 'مفيش باسورد متحدد لسه، حدد باسورد جديد دلوقتي وهيتحفظ عشان أي حد يدخل بعدين يستخدمه.';
+    document.getElementById('authConfirmField').style.display = 'block';
+    document.getElementById('authSubmitBtn').textContent = '💾 حفظ الباسورد ودخول';
+  }
+  document.getElementById('authPassInput').focus();
+}
+
+function deselectAuthUser(){
+  playSound('delete');
+  selectedAuthUser = null;
+  document.querySelectorAll('.auth-user-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('authPassSection').style.display = 'none';
+  document.getElementById('authTitle').textContent = '🔐 اختر حسابك للدخول';
+  document.getElementById('authError').textContent = '';
+}
+
+async function submitAuth(){
+  if(!selectedAuthUser) return;
+  const pass = document.getElementById('authPassInput').value;
+  const errEl = document.getElementById('authError');
+  errEl.textContent = '';
+
+  if(!pass){
+    errEl.textContent = '⚠️ لازم تكتب باسورد.';
+    return;
+  }
+
+  const hasPassword = !!(authData[selectedAuthUser] && authData[selectedAuthUser].hash);
+
+  if(hasPassword){
+    const hash = await sha256Hex(pass);
+    if(hash !== authData[selectedAuthUser].hash){
+      playSound('delete');
+      errEl.textContent = '❌ الباسورد غلط، حاول تاني.';
+      const modal = document.getElementById('authModal');
+      modal.classList.add('card-shake');
+      setTimeout(() => modal.classList.remove('card-shake'), 350);
+      return;
+    }
+    completeAuth(selectedAuthUser);
+  }else{
+    const confirmPass = document.getElementById('authConfirmInput').value;
+    if(pass.length < 4){
+      errEl.textContent = '⚠️ الباسورد لازم يكون ٤ حروف/أرقام على الأقل.';
+      return;
+    }
+    if(pass !== confirmPass){
+      errEl.textContent = '⚠️ الباسوردين مش متطابقين.';
+      return;
+    }
+    const hash = await sha256Hex(pass);
+    authData[selectedAuthUser] = { hash };
+    await saveAuthData();
+    completeAuth(selectedAuthUser);
+  }
+}
+
+function completeAuth(user){
+  playSound('success');
+  currentUser = user;
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('mainWrap').style.display = 'block';
+  document.getElementById('logoutBtn').style.display = 'block';
+  document.getElementById('logoutBtn').textContent = `🔒 خروج (${user})`;
+  loadData();
+}
+
+function logoutAuth(){
+  playSound('delete');
+  selectedAuthUser = null;
+  currentUser = null;
+  if(unsubscribeSnapshot){ unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+  store = { nextOrder: 1, accounts: [] };
+  document.getElementById('mainWrap').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.getElementById('authOverlay').style.display = 'flex';
+  document.getElementById('addUserSection').style.display = 'none';
+  document.getElementById('authUsers').style.display = 'flex';
+  deselectAuthUser();
+}
+
+async function initAuthGate(){
+  await loadAuthData();
+  await loadAuthUsersList();
+  renderAuthUsersUI();
+  document.getElementById('logoutBtn').addEventListener('click', logoutAuth);
+  document.getElementById('authPassInput').addEventListener('keydown', (e) => { if(e.key === 'Enter') submitAuth(); });
+  document.getElementById('authConfirmInput').addEventListener('keydown', (e) => { if(e.key === 'Enter') submitAuth(); });
+  document.getElementById('newUserNameInput').addEventListener('keydown', (e) => { if(e.key === 'Enter') confirmAddUser(); });
+}
+
+// التخزين دلوقتي بيعتمد على Firebase Firestore (سحابي، مشترك بين أي حد يفتح الموقع)
+// مع نسخة احتياطية في localStorage لو النت وقع مؤقتاً
+async function migrateLegacyDataIfNeeded(storageKey){
+  // البيانات القديمة (قبل فصل اليوزرات) كانت متخزنة تحت مفتاح واحد مشترك.
+  // ننقلها مرة واحدة بس لحساب volt، عشان محدش يفقد شغله القديم.
+  if(currentUser !== 'volt') return false;
+  const MIGRATION_FLAG_KEY = 'work_accounts:migrated_to_volt_v1';
+  try{
+    const flagDoc = await db.collection(FS_COLLECTION).doc(MIGRATION_FLAG_KEY).get();
+    if(flagDoc.exists && flagDoc.data().done) return false;
+
+    const legacyDoc = await db.collection(FS_COLLECTION).doc(STORAGE_KEY_BASE).get();
+    if(!legacyDoc.exists || !legacyDoc.data().value) {
+      await db.collection(FS_COLLECTION).doc(MIGRATION_FLAG_KEY).set({ done: true });
+      return false;
+    }
+    const legacyStore = JSON.parse(legacyDoc.data().value);
+    if(!legacyStore.accounts || legacyStore.accounts.length === 0){
+      await db.collection(FS_COLLECTION).doc(MIGRATION_FLAG_KEY).set({ done: true });
+      return false;
+    }
+
+    store = legacyStore;
+    await db.collection(FS_COLLECTION).doc(storageKey).set({ value: JSON.stringify(store) });
+    localStorage.setItem(storageKey, JSON.stringify(store));
+    await db.collection(FS_COLLECTION).doc(MIGRATION_FLAG_KEY).set({ done: true });
+    return true;
+  }catch(e){
+    console.error('فشل ترحيل البيانات القديمة', e);
+    return false;
+  }
+}
+
+async function loadData(){
+  const storageKey = getStorageKey();
+  let loadedFromFirebase = false;
+  try{
+    const doc = await db.collection(FS_COLLECTION).doc(storageKey).get();
+    if(doc.exists && doc.data().value){
+      store = JSON.parse(doc.data().value);
+      loadedFromFirebase = true;
+    }else{
+      loadedFromFirebase = await migrateLegacyDataIfNeeded(storageKey);
+    }
+  }catch(e){
+    console.log('فشل التحميل من Firebase، هنرجع للنسخة المحلية', e);
+  }
+
+  // لو Firebase مجابش داتا (أول مرة أو مفيش نت)، اسحب من متصفح الجهاز
+  if (!loadedFromFirebase) {
+    const localData = localStorage.getItem(storageKey);
+    if (localData) {
+      try {
+        store = JSON.parse(localData);
+      } catch(e) {
+        store = { nextOrder: 1, accounts: [] };
+      }
+    } else {
+      store = { nextOrder: 1, accounts: [] };
+    }
+  }
+
+  if(!store.accounts) store.accounts = [];
+  if(!store.nextOrder) store.nextOrder = store.accounts.length + 1;
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('list').style.display = 'flex';
+  document.getElementById('stats').style.display = 'flex';
+  render();
+
+  // مزامنة لحظية: لو حد تاني عدّل بيانات نفس اليوزر من جهاز تاني، الصفحة تتحدث تلقائياً
+  if(unsubscribeSnapshot){ unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+  unsubscribeSnapshot = db.collection(FS_COLLECTION).doc(storageKey).onSnapshot((doc) => {
+    if(doc.exists && doc.data().value){
+      const incoming = JSON.parse(doc.data().value);
+      // تجنب إعادة الرسم لو الداتا الجاية هي نفسها اللي عندنا أصلاً (منعاً للومضة)
+      if(JSON.stringify(incoming) !== JSON.stringify(store)){
+        store = incoming;
+        if(!store.accounts) store.accounts = [];
+        if(!store.nextOrder) store.nextOrder = store.accounts.length + 1;
+        render();
+      }
+    }
+  }, (err) => console.error('خطأ في المزامنة اللحظية', err));
+}
+
+async function saveData(){
+  const storageKey = getStorageKey();
+  // 1. احفظ أولاً محلياً فوراً كنسخة احتياطية
+  localStorage.setItem(storageKey, JSON.stringify(store));
+
+  // 2. احفظ في Firebase عشان تتشارك مع أي حد يفتح نفس اليوزر ده
+  try{
+    await db.collection(FS_COLLECTION).doc(storageKey).set({ value: JSON.stringify(store) });
+  }catch(e){
+    console.error('فشل الحفظ في Firebase، لكن تم الحفظ محلياً', e);
+  }
+}
+
+function openModal(id){
+  playSound('click');
+  editingId = id || null;
+  const acc = editingId ? store.accounts.find(a => a.id === editingId) : null;
+  document.getElementById('modalTitle').textContent = acc ? '⚙️ تعديل بيانات الحساب' : '📝 إضافة حساب جديد';
+  document.getElementById('saveModalBtn').textContent = acc ? '💾 حفظ التعديلات' : '💾 حفظ الحساب';
+  document.getElementById('modalLevel').value = acc ? String(acc.level) : '0';
+  document.getElementById('modalInfo').value = acc ? (acc.info || '') : '';
+  document.getElementById('modalNotes').value = acc ? (acc.notes || '') : '';
+  document.getElementById('modalOverlay').style.display = 'flex';
+  document.getElementById('modalInfo').focus();
+}
+
+function closeModal(){ 
+  playSound('delete');
+  document.getElementById('modalOverlay').style.display = 'none'; 
+  editingId = null; 
+}
+
+// يقرأ سطر زي "Username: marwansss1" من نص معلومات الحساب ويرجع القيمة بعد النقطتين من غير مسافات
+function extractInfoField(text, fieldName){
+  const re = new RegExp('^[ \\t]*' + fieldName + '[ \\t]*:[ \\t]*(.*)$', 'im');
+  const m = text.match(re);
+  return m ? m[1].trim() : '';
+}
+
+function addAccount(){
+  let level = parseInt(document.getElementById('modalLevel').value, 10);
+  const info = document.getElementById('modalInfo').value.trim();
+  const notes = document.getElementById('modalNotes').value.trim();
+
+  // نستخرج اليوزر والباسورد واسم الـ Summoner تلقائي من نص معلومات الحساب
+  const username = extractInfoField(info, 'Username');
+  const password = extractInfoField(info, 'password');
+  const summonerName = extractInfoField(info, 'Summoner Name');
+
+  if(!info) return;
+  if(isNaN(level) || level < 0) level = 0;
+  if(level > MAX_LEVEL) level = MAX_LEVEL;
+
+  if(editingId){
+    const acc = store.accounts.find(a => a.id === editingId);
+    if(acc){
+      acc.username = username;
+      acc.password = password;
+      acc.summonerName = summonerName;
+      acc.level = level;
+      acc.info = info;
+      acc.notes = notes;
+      if(level < MAX_LEVEL && acc.nextLevelAt && acc.nextLevelAt < Date.now()){
+        acc.nextLevelAt = 0;
+      }
+    }
+  }else{
+    store.accounts.push({
+      id: 'acc_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+      order: store.nextOrder++,
+      username, password, summonerName, level, info, notes
+    });
+  }
+  
+  playSound('success');
+  saveData();
+  closeModal();
+  render();
+}
+
+function levelUp(id, btnElement){
+  const acc = store.accounts.find(a => a.id === id);
+  if(!acc) return;
+  const now = Date.now();
+  if(acc.level >= MAX_LEVEL) return;
+
+  if(acc.nextLevelAt && acc.nextLevelAt > now){
+    // العداد شغال بالفعل - دوس تاني عشان تشيله من على الحساب
+    acc.nextLevelAt = 0;
+    const card = btnElement.closest('.card');
+    if(card) card.classList.add('card-shake');
+    playSound('delete');
+    saveData();
+    render();
+    return;
+  }
+
+  acc.level = Math.min(MAX_LEVEL, acc.level + 1);
+  acc.nextLevelAt = acc.level >= MAX_LEVEL ? 0 : now + LEVEL_COOLDOWN_MS;
+  
+  const card = btnElement.closest('.card');
+  if(card) card.classList.add('card-press');
+  
+  if (acc.level === MAX_LEVEL) {
+    playSound('cash');
+  } else {
+    playSound('success');
+  }
+
+  saveData();
+  render();
+}
+
+function levelDown(id, btnElement){
+  const acc = store.accounts.find(a => a.id === id);
+  if(!acc) return;
+  if(acc.level <= 0) return;
+  acc.level = Math.max(0, acc.level - 1);
+  
+  const card = btnElement.closest('.card');
+  if(card) card.classList.add('card-shake');
+  playSound('delete');
+  
+  saveData();
+  render();
+}
+
+function fmtEndTime(ts){
+  if(!ts) return '—';
+  const d = new Date(ts);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const timeStr = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+  if(sameDay) return timeStr;
+  const dateStr = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  return `${timeStr} - ${dateStr}`;
+}
+
+function fmtRemaining(ms){
+  if(ms <= 0) return '00:00:00';
+  const totalSec = Math.floor(ms/1000);
+  const h = String(Math.floor(totalSec/3600)).padStart(2,'0');
+  const m = String(Math.floor((totalSec%3600)/60)).padStart(2,'0');
+  const s = String(totalSec%60).padStart(2,'0');
+  return `${h}:${m}:${s}`;
+}
+
+function toggleInfoVisible(id){
+  playSound('click');
+  if(infoVisible.has(id)) infoVisible.delete(id);
+  else infoVisible.add(id);
+  render();
+}
+
+function toggleHighlight(id, btnElement){
+  const acc = store.accounts.find(a => a.id === id);
+  if(!acc) return;
+  acc.highlighted = !acc.highlighted;
+  if(acc.highlighted) justHighlighted.add(id);
+  const card = btnElement.closest('.card');
+  if(card) card.classList.add('card-highlight-pop');
+  playSound(acc.highlighted ? 'success' : 'click');
+  saveData();
+  render();
+}
+
+function deleteAccount(id){
+  if(confirm('هل أنت متأكد من حذف هذا الحساب نهائياً؟ 🗑️')) {
+    playSound('delete');
+    store.accounts = store.accounts.filter(a => a.id !== id);
+    saveData();
+    render();
+  }
+}
+
+function deleteAllAccounts(){
+  if(store.accounts.length === 0) return;
+  if(!confirm(`⚠️ متأكد إنك عايز تمسح كل الحسابات (${store.accounts.length}) نهائياً؟ الخطوة دي مش هترجع.`)) return;
+  if(!confirm('🚨 تأكيد أخير: هيتم حذف كل الحسابات فعلاً ومش هترجع تاني. متأكد؟')) return;
+  playSound('delete');
+  store.accounts = [];
+  saveData();
+  render();
+}
+
+function copyText(text, btnEl){
+  playSound('click');
+  const done = () => {
+    const tip = document.createElement('span');
+    tip.className = 'copied-tip';
+    tip.textContent = 'اتنسخ ✓ 📋';
+    btnEl.style.position = 'relative';
+    btnEl.appendChild(tip);
+    setTimeout(() => tip.remove(), 1000);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  }else{
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, cb){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+function render(){
+  const list = document.getElementById('list');
+  const empty = document.getElementById('emptyMsg');
+  const now0 = Date.now();
+  const groupOf = (acc) => {
+    if(acc.level >= MAX_LEVEL) return 2; // خلصان ليفل 20 - تحت خالص
+    if(acc.nextLevelAt && acc.nextLevelAt > now0) return 1; // العداد شغال - ينزل تحت لحد ما يخلص
+    return 0; // جاهز للعمل - فوق
+  };
+  const accounts = [...store.accounts].sort((a,b) => {
+    const ga = groupOf(a), gb = groupOf(b);
+    if(ga !== gb) return ga - gb;
+    return a.order - b.order; // وجوه المجموعة الواحدة يفضل بترتيبه الأصلي (رقم واحد تحت رقم واحد)
+  });
+
+  const doneCount = accounts.filter(a => a.level >= MAX_LEVEL).length;
+  const pendingCount = accounts.length - doneCount;
+  const actualMoney = doneCount * REWARD_PER_DONE;
+  const expectedMoney = pendingCount * REWARD_PER_DONE;
+  
+  document.getElementById('statPending').textContent = '⏳ ' + pendingCount;
+  document.getElementById('statDone').textContent = '✅ ' + doneCount;
+  document.getElementById('statExpectedMoney').textContent = '💸 ' + expectedMoney + 'ج';
+  document.getElementById('statMoney').textContent = '💰 ' + actualMoney + 'ج';
+
+  if(accounts.length === 0){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const now = Date.now();
+  list.innerHTML = accounts.map((acc, idx) => {
+    const isDone = acc.level >= MAX_LEVEL;
+    const remaining = (acc.nextLevelAt || 0) - now;
+    const onCooldown = !isDone && remaining > 0;
+    const checkDisabled = isDone; // العداد وهو شغال لسه ينفع تدوس عليه عشان تشيله
+    const checkTitle = isDone ? 'الحساب خلص' : (onCooldown ? 'دوس تاني عشان تشيل العداد' : 'اضغط عشان ترفع ليفل');
+    const isHighlighted = !!acc.highlighted;
+    const justCameBack = justReturned.has(acc.id);
+    if(justCameBack) justReturned.delete(acc.id);
+    const justPopped = justHighlighted.has(acc.id);
+    if(justPopped) justHighlighted.delete(acc.id);
+    const extraCardClasses = [
+      isDone ? 'is-done' : '',
+      onCooldown ? 'is-cooldown' : '',
+      isHighlighted ? 'is-highlighted' : '',
+      justCameBack ? 'card-cooldown-return' : '',
+      justPopped ? 'card-highlight-pop' : ''
+    ].filter(Boolean).join(' ');
+    return `
+      <div class="card ${extraCardClasses}" style="animation-delay:${idx * 0.03}s" onanimationend="this.classList.remove('card-press','card-shake','card-cooldown-return','card-highlight-pop')">
+        <div class="card-top">
+          <div class="order-badge">#${idx + 1}</div>
+          <div class="uname" onclick="openModal('${acc.id}')">${escapeHtml(acc.summonerName || acc.username || '')}</div>
+          ${isDone ? '<span class="badge-done">خلصان ✓ ✨</span>' : (onCooldown ? '<span class="badge-done" style="color:var(--gold); background:rgba(232,196,104,0.12); border-color:rgba(232,196,104,0.4);">⏱️ في الانتظار</span>' : '')}
+          <div class="card-actions">
+            <button class="icon-btn delete-btn" onclick="deleteAccount('${acc.id}')" title="حذف">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+            </button>
+            <button class="icon-btn edit-btn" onclick="openModal('${acc.id}')" title="تعديل">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+            </button>
+            <button class="icon-btn highlight-btn ${isHighlighted ? 'active' : ''}" onclick="toggleHighlight('${acc.id}', this)" title="${isHighlighted ? 'إلغاء تمييز الحساب' : 'تمييز الحساب'}">
+              <svg viewBox="0 0 24 24" fill="${isHighlighted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+          </div>
+        </div>
+        <div class="pass-row">
+          <div class="cred-row">
+            <span class="cred-label">User</span>
+            <span class="copyable" data-copy="${escapeAttr(acc.username)}" title="دوس تنسخ اليوزر">${escapeHtml(acc.username)} <span class="copy-icon">📋</span></span>
+          </div>
+          <div class="cred-row">
+            <span class="cred-label">Pass</span>
+            <span class="copyable" data-copy="${escapeAttr(acc.password)}" title="دوس تنسخ الباسورد">${escapeHtml(acc.password)} <span class="copy-icon">📋</span></span>
+          </div>
+        </div>
+        <div class="level-row">
+          <div class="level-bar-bg"><div class="level-bar-fg" style="width:${Math.round((acc.level/MAX_LEVEL)*100)}%"></div></div>
+          <div class="level-controls">
+            <button class="minus-btn" ${acc.level<=0 ? 'disabled':''} onclick="levelDown('${acc.id}', this)">－</button>
+            <span class="level-num">⭐ ${acc.level}/${MAX_LEVEL}</span>
+            <button class="check-btn ${isDone ? 'is-done-btn':''}" id="checkbtn-${acc.id}" ${checkDisabled ? 'disabled':''} title="${checkTitle}" onclick="levelUp('${acc.id}', this)">
+              <span id="checkicon-${acc.id}" class="${isDone ? 'pop' : ''}">${isDone ? '👑' : (onCooldown ? '⏱️' : '🔥')}</span>
+            </button>
+          </div>
+        </div>
+        ${!isDone ? `<div class="cooldown-line" id="cooldown-${acc.id}" style="${onCooldown ? '' : 'display:none'}">🕒 متاح ليفل جديد بعد <span id="cooldown-text-${acc.id}">${fmtRemaining(remaining)}</span> · موعد الفتح: <span class="endtime">${fmtEndTime(acc.nextLevelAt)}</span></div>` : ''}
+        ${acc.info ? `
+          <button class="info-toggle-btn" onclick="toggleInfoVisible('${acc.id}')">${infoVisible.has(acc.id) ? '🙈 إخفاء تفاصيل الحساب' : '👀 عرض تفاصيل الحساب'}</button>
+          ${infoVisible.has(acc.id) ? `<div class="acc-info copyable" data-copy="${escapeAttr(acc.info)}" title="دوس تنسخ">${escapeHtml(acc.info)} <span class="copy-icon">📋</span></div>` : ''}
+        ` : ''}
+        ${acc.notes ? `<div class="notes">📌 <b>ملاحظة:</b> ${escapeHtml(acc.notes)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('[data-copy]').forEach(el => {
+    el.addEventListener('click', () => copyText(el.getAttribute('data-copy'), el));
+  });
+}
+
+function tickCooldowns(){
+  const now = Date.now();
+  let anyJustFinished = false;
+
+  store.accounts.forEach(acc => {
+    if(acc.level >= MAX_LEVEL) return;
+    const remaining = (acc.nextLevelAt || 0) - now;
+    const onCooldown = remaining > 0;
+
+    // لو كان شغال العداد وبقى خلص دلوقتي - نعلّم عليه عشان يرجع فوق بأنيميشن مختلف
+    if(cooldownFlags[acc.id] === true && onCooldown === false){
+      justReturned.add(acc.id);
+      anyJustFinished = true;
+    }
+    cooldownFlags[acc.id] = onCooldown;
+
+    if(anyJustFinished) return; // هيتعمل render كامل تاني، مفيش داعي نحدث العناصر القديمة يدوي
+
+    const lineEl = document.getElementById('cooldown-' + acc.id);
+    const textEl = document.getElementById('cooldown-text-' + acc.id);
+    const btnEl = document.getElementById('checkbtn-' + acc.id);
+    const iconEl = document.getElementById('checkicon-' + acc.id);
+    if(onCooldown){
+      if(lineEl) lineEl.style.display = '';
+      if(textEl) textEl.textContent = fmtRemaining(remaining);
+      if(btnEl){ btnEl.disabled = false; btnEl.title = 'دوس تاني عشان تشيل العداد'; }
+      if(iconEl) iconEl.textContent = '⏱️';
+    }else{
+      if(lineEl) lineEl.style.display = 'none';
+      if(btnEl){ btnEl.disabled = false; btnEl.title = 'اضغط عشان ترفع ليفل'; }
+      if(iconEl) iconEl.textContent = '🔥';
+    }
+  });
+
+  // حساب أو أكتر رجع من العداد دلوقتي - نعيد ترتيب القايمة ونشغل الأنيميشن المختلفة
+  if(anyJustFinished) render();
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function escapeAttr(str){
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+document.getElementById('openModalBtn').addEventListener('click', () => openModal());
+document.getElementById('deleteAllBtn').addEventListener('click', deleteAllAccounts);
+document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+document.getElementById('saveModalBtn').addEventListener('click', addAccount);
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'modalOverlay') closeModal();
+});
+
+initAuthGate();
+setInterval(() => { if(store.accounts.length) tickCooldowns(); }, 1000);
+</script>
+</body>
+</html>
